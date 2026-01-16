@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi des absences | Examen local SN 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; color: #0f172a; }
+        .arabic-text { font-family: 'Amiri', serif; direction: rtl; }
+        
+        @media print {
+            @page { size: A4; margin: 0.5cm; }
+            body { background: white !important; padding: 0 !important; }
+            .no-print { display: none !important; }
+            .room-section { 
+                page-break-after: always; 
+                min-height: 280mm; 
+                display: flex; 
+                flex-direction: column; 
+                padding: 10px;
+                box-sizing: border-box;
+            }
+            .room-card { border: 1.5px solid #000 !important; border-radius: 0 !important; box-shadow: none !important; flex-grow: 1; display: flex; flex-direction: column; }
+            th, td { border: 1px solid #000 !important; padding: 4px 8px !important; font-size: 11pt !important; }
+            .arabic-text { font-size: 13pt; line-height: 1.2; }
+            .signature-box { border: 1.5px solid #000 !important; height: 110px; }
+        }
+
+        .status-btn {
+            width: 34px; height: 34px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.8rem; font-weight: 800; transition: all 0.2s; border: 2px solid #f1f5f9;
+        }
+        .selected-p { background-color: #10b981 !important; color: white !important; border-color: #10b981 !important; }
+        .selected-a { background-color: #f43f5e !important; color: white !important; border-color: #f43f5e !important; }
+        
+        .room-tab { transition: all 0.3s; cursor: pointer; }
+        .room-tab.active { background-color: #4f46e5; color: white; border-color: #4f46e5; transform: translateY(-2px); }
+    </style>
+</head>
+<body class="p-4 md:p-6">
+
+    <div class="max-w-5xl mx-auto">
+        <!-- Configuration -->
+        <header class="mb-6 no-print bg-white p-6 rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                <div>
+                    <h1 class="text-3xl font-black text-slate-900 tracking-tight">Suivi des Absences</h1>
+                    <p class="text-slate-500 font-medium">Lycée Collégial Mohamed EL Bakali <span class="mx-2 text-slate-300">|</span> Horaires Officiels</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="exportToExcel()" class="bg-emerald-600 text-white px-6 py-3 rounded-2xl font-bold hover:bg-emerald-700 shadow-xl shadow-emerald-100 transition-all">
+                        Exporter Excel
+                    </button>
+                    <button onclick="window.print()" class="bg-indigo-600 text-white px-6 py-3 rounded-2xl font-bold hover:bg-indigo-700 shadow-xl shadow-indigo-100 transition-all">
+                        Imprimer PDF
+                    </button>
+                </div>
+            </div>
+
+            <hr class="my-6 border-slate-100">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="flex-1">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1 tracking-widest">Matière / المادة</label>
+                            <select id="subjectSelect" onchange="updateSubjectDetails()" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold focus:ring-2 focus:ring-indigo-500">
+                                <option value="Langue Arabe" data-ar="اللغة العربية" data-time="09h00mn à 11h00mn" data-timear="من 09:00 إلى 11:00">اللغة العربية</option>
+                                <option value="SVT" data-ar="علوم الحياة والأرض" data-time="11h30mn à 12h30mn" data-timear="من 11:30 إلى 12:30">علوم الحياة والأرض</option>
+                                <option value="Français" data-ar="اللغة الفرنسية" data-time="14h00mn à 16h00mn" data-timear="من 14:00 إلى 16:00">اللغة الفرنسية</option>
+                                <option value="Éducation Islamique" data-ar="التربية الإسلامية" data-time="16h15mn à 17h15mn" data-timear="من 16:15 إلى 17:15">التربية الإسلامية</option>
+                                <option value="Technologie" data-ar="التكنولوجيا" data-time="17h30mn à 18h30mn" data-timear="من 17:30 إلى 18:30">التكنولوجيا</option>
+                                <option value="Mathématiques" data-ar="الرياضيات" data-time="09h00mn à 11h00mn" data-timear="من 09:00 إلى 11:00">الرياضيات</option>
+                                <option value="Histoire-Géo" data-ar="الاجتماعيات" data-time="11h30mn à 12h30mn" data-timear="من 11:30 إلى 12:30">الاجتماعيات</option>
+                                <option value="Physique-Chimie" data-ar="الفيزياء والكيمياء" data-time="14h00mn à 15h00mn" data-timear="من 14:00 إلى 15:00">الفيزياء والكيمياء</option>
+                                <option value="Anglais" data-ar="اللغة الإنجليزية" data-time="15h30mn à 16h30mn" data-timear="من 15:30 إلى 16:30">اللغة الإنجليزية</option>
+                                <option value="Informatique" data-ar="المعلوميات" data-time="17h00mn à 18h00mn" data-timear="من 17:00 إلى 18:00">المعلوميات</option>
+                            </select>
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1 tracking-widest">Horaire / الحصة</label>
+                            <input type="text" id="timeInput" oninput="render()" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="flex-1">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1 tracking-widest">Date / التاريخ</label>
+                            <input type="date" id="examDate" oninput="render()" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1 tracking-widest">Surveillant</label>
+                            <input type="text" id="surveillantInput" oninput="updateSignatures()" placeholder="Nom du professeur" class="w-full bg-slate-50 border-none rounded-xl p-3 font-bold">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6">
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1 tracking-widest">Filtrer par Salle</label>
+                <div id="tabsContainer" class="flex flex-wrap gap-2 mt-2">
+                    <button onclick="setFilter('all')" id="tab-all" class="room-tab border border-slate-200 px-4 py-2 rounded-xl font-bold text-xs active">Toutes</button>
+                    <!-- Les boutons de salle sont générés dynamiquement ci-dessous -->
+                </div>
+            </div>
+        </header>
+
+        <div id="roomsContainer" class="space-y-12"></div>
+    </div>
+
+    <script>
+        // Initialisation des données élèves
+        const students = [
+            // Salle 1
+            { r: 1, e: 1, n: "ابوطالب فاطمة" }, { r: 1, e: 2, n: "بوزيت احمد" }, { r: 1, e: 3, n: "بكيش اكرام" }, { r: 1, e: 4, n: "عبدوا احمد" }, { r: 1, e: 5, n: "بزهار مصطفى" }, { r: 1, e: 6, n: "براغ مريم" }, { r: 1, e: 7, n: "بيغراض كريم" }, { r: 1, e: 8, n: "آيت حموم مصطفى" }, { r: 1, e: 9, n: "اللطيف حميد" }, { r: 1, e: 10, n: "بوفوس الحسين" }, { r: 1, e: 11, n: "زعيم سناء" }, { r: 1, e: 12, n: "نجاح عبد الله" }, { r: 1, e: 13, n: "آيت بلحاج فاتحة" }, { r: 1, e: 14, n: "المسعودي عبد السلام" }, { r: 1, e: 15, n: "هلال ايوب" }, { r: 1, e: 16, n: "مرغيش سعاد" }, { r: 1, e: 17, n: "العسري رضا" }, { r: 1, e: 18, n: "ماجد نعيمة" }, { r: 1, e: 19, n: "ارجدال عبدالله" }, { r: 1, e: 20, n: "الفاضلي محمد" },
+            // Salle 2
+            { r: 2, e: 21, n: "النظير أسماء" }, { r: 2, e: 22, n: "ادريس رشيد" }, { r: 2, e: 23, n: "سني ياسر" }, { r: 2, e: 24, n: "العاتقي محمد" }, { r: 2, e: 25, n: "اوعكيد فاضمة" }, { r: 2, e: 26, n: "اخراز لطيفة" }, { r: 2, e: 27, n: "صابري سمير" }, { r: 2, e: 28, n: "راضي ياسين" }, { r: 2, e: 29, n: "خرازي زينب" }, { r: 2, e: 30, n: "ابعبس خديجة" }, { r: 2, e: 31, n: "امهرد مصطفى" }, { r: 2, e: 32, n: "اسدنا الحسن" }, { r: 2, e: 33, n: "زوكني اميمة" }, { r: 2, e: 34, n: "وكاكي محمد" }, { r: 2, e: 35, n: "ايت احماد فاطمة" }, { r: 2, e: 36, n: "صديقي عائشة" }, { r: 2, e: 37, n: "باعلي حكيم" }, { r: 2, e: 38, n: "الوافي خديجة" }, { r: 2, e: 39, n: "ابوسلام هشام" }, { r: 2, e: 40, n: "حدانا الحسين" },
+            // Salle 3
+            { r: 3, e: 41, n: "حاضري حنان" }, { r: 3, e: 42, n: "البعزي حميد" }, { r: 3, e: 43, n: "اضارو كريم" }, { r: 3, e: 44, n: "اتواب ياسين" }, { r: 3, e: 45, n: "ايت علي ابراهيم كوثر" }, { r: 3, e: 46, n: "مستاوي فاطمة الزهراء" }, { r: 3, e: 47, n: "اضرضور فاطمة الزهراء" }, { r: 3, e: 48, n: "بايري ايوب" }, { r: 3, e: 49, n: "ماجد اسماء" }, { r: 3, e: 50, n: "اصواب أحمد" }, { r: 3, e: 51, n: "السعدي حمزة" }, { r: 3, e: 52, n: "الصفروي أسماء" }, { r: 3, e: 53, n: "رفيق حنان" }, { r: 3, e: 54, n: "اعزا عبد الله" }, { r: 3, e: 55, n: "العثماني سهام" }, { r: 3, e: 56, n: "بولحوس مريم" }, { r: 3, e: 57, n: "ارجدال علي" }, { r: 3, e: 58, n: "وسرغين علي" }, { r: 3, e: 59, n: "أبراش أسماء" }, { r: 3, e: 60, n: "مداد حنان" },
+            // Salle 4
+            { r: 4, e: 61, n: "بومليك علي" }, { r: 4, e: 62, n: "اوتلوا محمد" }, { r: 4, e: 63, n: "طريقي محمد" }, { r: 4, e: 64, n: "اكعكي عائشة" }, { r: 4, e: 65, n: "بحماني عبد الله" }, { r: 4, e: 66, n: "بولايد خديجة" }, { r: 4, e: 67, n: "أجمريك عبد الله" }, { r: 4, e: 68, n: "المتوكلم مريم" }, { r: 4, e: 69, n: "صبحوي احمد" }, { r: 4, e: 70, n: "موبارك سهام" }, { r: 4, e: 71, n: "ابو القاسم ايوب" }, { r: 4, e: 72, n: "مستعيد رضا" }, { r: 4, e: 73, n: "بوفوس أسماء" }, { r: 4, e: 74, n: "بوراخ ياسين" }, { r: 4, e: 75, n: "وحي نجاة" }, { r: 4, e: 76, n: "شكر خديجة" }, { r: 4, e: 77, n: "مفيد حليمة" }, { r: 4, e: 78, n: "ادولحيان محمد" }, { r: 4, e: 79, n: "اهندري خديجة" }, { r: 4, e: 80, n: "صابور هاجر" },
+            // Salle 5
+            { r: 5, e: 81, n: "ايت بلحاج نعيمة" }, { r: 5, e: 82, n: "منار عبد الله" }, { r: 5, e: 83, n: "المرابط سفيان" }, { r: 5, e: 84, n: "صما مريم" }, { r: 5, e: 85, n: "اخراز حنان" }, { r: 5, e: 86, n: "امداح فاضل" }, { r: 5, e: 87, n: "مبرر فاطمة الزهراء" }, { r: 5, e: 88, n: "داحمو سلمى" }, { r: 5, e: 89, n: "بوراخ ابراهيم" }, { r: 5, e: 90, n: "حدانا رضوان" }, { r: 5, e: 91, n: "فاغا عبد المتين" }, { r: 5, e: 92, n: "مرقيق سهام" }, { r: 5, e: 93, n: "بوشغل زينب" }, { r: 5, e: 94, n: "بحفوض كوتر" }, { r: 5, e: 95, n: "حمدي فاضمة" }, { r: 5, e: 96, n: "اربعي صلاح الدين" }, { r: 5, e: 97, n: "بوبري مريم" }, { r: 5, e: 98, n: "بلوغ ليلية" }, { r: 5, e: 99, n: "أبوالحسن وفاء" }, { r: 5, e: 100, n: "بينون صلاح" },
+            // Salle 6
+            { r: 6, e: 101, n: "شهداوي هاجر" }, { r: 6, e: 102, n: "ايد عبد الله مروان" }, { r: 6, e: 103, n: "اقديس محمد" }, { r: 6, e: 104, n: "اشعطوي ابراهيم" }, { r: 6, e: 105, n: "بوركار خديجة" }, { r: 6, e: 106, n: "اشعطوي الحبيب" }, { r: 6, e: 107, n: "رباح سفيان" }, { r: 6, e: 108, n: "جاد جمال" }, { r: 6, e: 109, n: "بن عابد هند" }, { r: 6, e: 110, n: "سروري نادية" }, { r: 6, e: 111, n: "اشريف خديجة" }, { r: 6, e: 112, n: "ايت علي ابراهيم ايوب" }, { r: 6, e: 113, n: "ابوحاميد زكرياء" }, { r: 6, e: 114, n: "حامي مصطفى" }, { r: 6, e: 115, n: "وسرغين زكرياء" }, { r: 6, e: 116, n: "فارسي سعيدة" }, { r: 6, e: 117, n: "انفلووس فيصل" }, { r: 6, e: 118, n: "عمري فاطمة الزهراء" }
+        ];
+
+        let currentFilter = 'all';
+        let absences = new Set();
+
+        // Initialisation de la page
+        function init() {
+            document.getElementById('examDate').valueAsDate = new Date();
+            
+            // Génération des onglets de salle
+            const tabsContainer = document.getElementById('tabsContainer');
+            for(let i=1; i<=6; i++) {
+                const btn = document.createElement('button');
+                btn.id = `tab-${i}`;
+                btn.className = 'room-tab border border-slate-200 px-4 py-2 rounded-xl font-bold text-xs';
+                btn.textContent = `Salle ${i}`;
+                btn.onclick = () => setFilter(i);
+                tabsContainer.appendChild(btn);
+            }
+            
+            updateSubjectDetails();
+        }
+
+        function updateSubjectDetails() {
+            const select = document.getElementById('subjectSelect');
+            const time = select.options[select.selectedIndex].getAttribute('data-time');
+            document.getElementById('timeInput').value = time;
+            render();
+        }
+
+        function setFilter(val) {
+            currentFilter = val;
+            document.querySelectorAll('.room-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab-' + val).classList.add('active');
+            render();
+        }
+
+        function toggleAbsence(id, type) {
+            if (type === 'A') absences.add(id); else absences.delete(id);
+            render();
+        }
+
+        function updateSignatures() {
+            const val = document.getElementById('surveillantInput').value;
+            document.querySelectorAll('.sig-name').forEach(el => el.innerText = val);
+        }
+
+        function exportToExcel() {
+            const subEl = document.getElementById('subjectSelect');
+            const subject = subEl.value;
+            const date = document.getElementById('examDate').value || 'SansDate';
+            const BOM = "\uFEFF";
+            let csv = "Salle;Num Examen;Nom;Statut;Matiere;Horaire;Date\n";
+            
+            let data = currentFilter === 'all' ? students : students.filter(s => s.r === parseInt(currentFilter));
+            const time = document.getElementById('timeInput').value;
+
+            data.forEach(s => {
+                const stat = absences.has(s.e) ? "Absent" : "Present";
+                csv += `${s.r};${s.e};${s.n};${stat};${subject};${time};${date}\n`;
+            });
+            const blob = new Blob([BOM + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Absences_${subject}_S${currentFilter}.csv`;
+            link.click();
+        }
+
+        function render() {
+            const container = document.getElementById('roomsContainer');
+            const subEl = document.getElementById('subjectSelect');
+            const subAr = subEl.options[subEl.selectedIndex].getAttribute('data-ar');
+            const timeAr = subEl.options[subEl.selectedIndex].getAttribute('data-timear');
+            const timeFr = document.getElementById('timeInput').value;
+            const surveillant = document.getElementById('surveillantInput').value;
+            const confirmationDate = document.getElementById('examDate').value;
+            const dateStr = confirmationDate ? confirmationDate.split('-').reverse().join('/') : '../../..';
+
+            container.innerHTML = '';
+            const roomsToDraw = currentFilter === 'all' ? [1, 2, 3, 4, 5, 6] : [parseInt(currentFilter)];
+
+            roomsToDraw.forEach(roomNum => {
+                const roomData = students.filter(s => s.r === roomNum);
+                
+                const section = document.createElement('div');
+                section.className = 'room-section';
+                section.innerHTML = `
+                    <div class="room-card bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex flex-col h-full">
+                        <div class="flex justify-between items-start arabic-text mb-4">
+                            <div class="text-[9px] font-bold leading-tight">المملكة المغربية<br>وزارة التربية الوطنية والتعليم الأولي والرياضة<br>ثانوية محمد البقالي الإعدادية</div>
+                            <div class="text-center">
+                                <h2 class="text-xl font-black underline underline-offset-4">لائحة غياب المترشحين</h2>
+                                <p class="text-[10px] mt-1">الامتحان الموحد - دورة يونيو 2025</p>
+                            </div>
+                            <div class="border-2 border-black px-6 py-1 font-black text-xl">القاعة ${roomNum}</div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 mb-4 arabic-text text-[12px] font-bold">
+                            <div class="bg-slate-50 p-2 border border-black px-4 text-center">المادة: ${subAr} (${timeAr})</div>
+                            <div class="bg-slate-50 p-2 border border-black px-4 text-center">Horaire: ${timeFr}</div>
+                        </div>
+
+                        <table class="w-full text-right border-collapse mb-auto">
+                            <thead>
+                                <tr class="bg-slate-50 text-[10px] font-bold arabic-text">
+                                    <th class="p-1 border border-black no-print">إجراء</th>
+                                    <th class="p-1 border border-black text-center">الحالة</th>
+                                    <th class="p-1 border border-black text-center">رقم الامتحان</th>
+                                    <th class="p-1 border border-black pr-6">اسم المترشح الكامل</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${roomData.map(s => {
+                                    const isA = absences.has(s.e);
+                                    return `
+                                    <tr class="${isA ? 'bg-rose-50' : ''}">
+                                        <td class="p-1 border border-black no-print">
+                                            <div class="flex justify-center gap-1">
+                                                <button onclick="toggleAbsence(${s.e}, 'P')" class="status-btn ${!isA ? 'selected-p' : ''}">P</button>
+                                                <button onclick="toggleAbsence(${s.e}, 'A')" class="status-btn ${isA ? 'selected-a' : ''}">A</button>
+                                            </div>
+                                        </td>
+                                        <td class="p-1 border border-black text-center font-bold arabic-text text-sm">
+                                            ${isA ? '<span class="text-rose-600">غائب(ة)</span>' : '<span class="text-emerald-600">حاضر(ة)</span>'}
+                                        </td>
+                                        <td class="p-1 border border-black text-center font-bold text-sm">${s.e}</td>
+                                        <td class="p-1 border border-black arabic-text font-bold pr-6 py-1.5">${s.n}</td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+
+                        <div class="mt-4 arabic-text text-[12px] font-bold text-left mb-2 px-2 flex justify-between">
+                            <span>تاريخ الإجراء: ${dateStr}</span>
+                            <span>المركز: ثانوية محمد البقالي</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-6 arabic-text">
+                            <div class="signature-box p-3 flex flex-col justify-between">
+                                <span class="text-[12px] font-bold underline">توقيع المكلف بالحراسة:</span>
+                                <span class="text-center font-black text-indigo-900 text-lg sig-name">${surveillant}</span>
+                            </div>
+                            <div class="signature-box p-3 flex flex-col justify-between">
+                                <span class="text-[12px] font-bold underline">توقيع رئيس المركز:</span>
+                                <span class="text-center text-[10px] text-slate-400 italic">ختم المؤسسة وتوقيع الإدارة</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(section);
+            });
+        }
+
+        // Lancement au chargement
+        window.onload = init;
+    </script>
+</body>
+</html>
